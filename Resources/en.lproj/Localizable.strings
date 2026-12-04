@@ -2,5 +2,7 @@
 "menu.enabled" = "Enabled";
 "menu.margin" = "Margin from Edges";
 "menu.login" = "Launch at Login";
+"menu.about" = "About FFPiP";
+"about.description" = "Makes the Firefox Picture-in-Picture window behave like the system one: it snaps to screen corners and can be tucked behind the screen edge.";
 "menu.quit" = "Quit FFPiP";
 "tab.show" = "Show Picture-in-Picture";

@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the icon generator compiles
+        run: swiftc tools/make-icon.swift -o "$RUNNER_TEMP/make-icon"
+
+      - name: Build universal app and archive
+        run: ./package.sh
+
+      - name: Check the app bundle
+        run: |
+          plutil -lint build/FFPiP.app/Contents/Info.plist build/FFPiP.app/Contents/Resources/*.lproj/Localizable.strings
+          codesign --verify --strict --verbose=2 build/FFPiP.app
+          archs=$(lipo -archs build/FFPiP.app/Contents/MacOS/FFPiP)
+          echo "Architectures: $archs"
+          case "$archs" in
+            *arm64*x86_64*|*x86_64*arm64*) ;;
+            *) echo "::error::Expected a universal binary, got: $archs"; exit 1 ;;
+          esac
+          unzip -l dist/FFPiP.zip
+
+      - name: Check that every translation has the same keys
+        run: |
+          keys() { plutil -convert json -o - "$1" | python3 -c 'import json,sys; print("\n".join(sorted(json.load(sys.stdin))))'; }
+          keys Resources/en.lproj/Localizable.strings > "$RUNNER_TEMP/en.keys"
+          for f in Resources/*.lproj/Localizable.strings; do
+            keys "$f" | diff "$RUNNER_TEMP/en.keys" - || { echo "::error file=$f::Keys differ from en.lproj"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: FFPiP
+          path: dist/FFPiP.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check tag matches the version in build.sh
+        run: |
+          version=$(sed -n 's/^VERSION=\([0-9.]*\).*/\1/p' build.sh)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match build.sh version $version"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: FFPiP
+          path: dist
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/FFPiP.zip \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag

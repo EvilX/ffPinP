@@ -14,7 +14,7 @@ dependencies, no browser extension.
 ## Layout
 
 - `Sources/main.swift` — `AppDelegate`: status item, menu (rebuilt in `menuNeedsUpdate`),
-  Accessibility prompt, launch at login via `SMAppService`.
+  Accessibility prompt, launch at login via `SMAppService`, standard About panel.
 - `Sources/PiPController.swift` — `Settings` (UserDefaults: `enabled`, `margin`, `strip`),
   `log()` (only with `--verbose`), `Tracked` (one PiP window: AX element, stash side, animation
   timer, rest frame, pull tab) and `PiPController` (discovery, `settle()`, `animate()`).
@@ -29,7 +29,11 @@ dependencies, no browser extension.
   the languages are also listed in `CFBundleLocalizations` in `build.sh`.
 - `build.sh` — compiles `Sources/*.swift`, writes `Info.plist` inline, copies the icon and `.lproj`
   folders, signs ad hoc, produces
-  `build/FFPiP.app`.
+  `build/FFPiP.app`. `ARCHS="arm64 x86_64"` makes it universal.
+- `package.sh` — universal build packed into `dist/FFPiP.zip` (the release asset; keep the name,
+  the README download link depends on it).
+- `.github/workflows/ci.yml` — build and bundle checks on macOS, translation key check, GitHub
+  release on `vX.Y` tags. `.github/FUNDING.yml` — sponsor button.
 
 ## Commands
 
@@ -37,6 +41,7 @@ dependencies, no browser extension.
 ./build.sh                                        # must compile without errors
 ./build/FFPiP.app/Contents/MacOS/FFPiP --verbose  # run with logging; Ctrl+C to stop
 ./tools/make-icon.sh                              # only after editing tools/make-icon.swift
+./package.sh                                      # what CI runs: universal app + dist/FFPiP.zip
 ```
 
 There are no automated tests and no linter. Window behaviour can only be checked with a real
@@ -85,7 +90,13 @@ granted again, because the ad hoc signature changes.
 - Documentation exists in English (`README.md`) and Russian (`README.ru.md`); keep them in sync,
   including the project structure tree.
 
+## Releases
+
+The version is `VERSION` (and `BUILD`) at the top of `build.sh`; it ends up in `Info.plist` and
+in the About window. To release: bump `VERSION`, commit, push tag `v<VERSION>`; CI checks that the
+tag matches and attaches `FFPiP.zip` to a GitHub release. Do not tag or push without being asked.
+
 ## Git
 
 Remote: `git@github.com:EvilX/ffPinP.git`, branch `main`. Do not commit or push without being
-asked. `build/` is build output and is ignored.
+asked. `build/` and `dist/` are build output and are ignored.

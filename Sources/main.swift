@@ -58,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(item(tr("menu.login"), #selector(toggleLogin), on: SMAppService.mainApp.status == .enabled))
         menu.addItem(.separator())
+        menu.addItem(item(tr("menu.about"), #selector(showAbout)))
         menu.addItem(item(tr("menu.quit"), #selector(quit)))
     }
 
@@ -93,6 +94,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openAccessibility() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+    }
+
+    @objc private func showAbout() {
+        // The standard About panel: icon, name, version and copyright come from Info.plist.
+        let credits = NSMutableAttributedString(
+            string: tr("about.description") + "\n\n",
+            attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor])
+        let url = "https://github.com/EvilX/ffPinP"
+        credits.append(NSAttributedString(
+            string: "github.com/EvilX/ffPinP",
+            attributes: [.font: NSFont.systemFont(ofSize: 11), .link: URL(string: url)!]))
+        let centered = NSMutableParagraphStyle()
+        centered.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: centered, range: NSRange(location: 0, length: credits.length))
+
+        // A menu bar app is never active on its own; without this the panel opens behind other windows.
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
     }
 
     @objc private func quit() { NSApp.terminate(nil) }

@@ -4,7 +4,9 @@
 
 **Утилита для строки меню macOS**, которая заставляет окно «Картинка в картинке» Firefox вести себя как системное (как в Safari).
 
-[English version](README.md)
+[![Sponsor](https://img.shields.io/github/sponsors/EvilX?label=Sponsor&logo=GitHub&color=ea4aaa)](https://github.com/sponsors/EvilX)
+
+[Последний релиз](https://github.com/EvilX/ffPinP/releases/latest) · [English version](README.md)
 
 Firefox на macOS рисует собственное окно PiP вместо системного, поэтому оно не притягивается к углам экрана и его нельзя спрятать за край. FFPiP не трогает само окно, а только двигает его через Accessibility API. Расширение для браузера не нужно.
 
@@ -33,13 +35,27 @@ Firefox на macOS рисует собственное окно PiP вместо
 ## Требования
 
 - macOS 13 или новее
-- Xcode Command Line Tools для сборки (`xcode-select --install`); полный Xcode не нужен
+- Mac на Apple silicon или Intel (релизные сборки универсальные)
+- Для сборки из исходников: Xcode Command Line Tools (`xcode-select --install`); полный Xcode не нужен
 
 ## Установка
 
-Соберите из исходников и скопируйте приложение в «Программы»:
+Скачайте `FFPiP.zip` из [последнего релиза](https://github.com/EvilX/ffPinP/releases/latest), распакуйте и перенесите `FFPiP.app` в «Программы»:
 
 ```bash
+curl -LO https://github.com/EvilX/ffPinP/releases/latest/download/FFPiP.zip
+ditto -x -k FFPiP.zip /Applications/
+xattr -dr com.apple.quarantine /Applications/FFPiP.app
+open /Applications/FFPiP.app
+```
+
+Приложение не нотаризовано Apple, поэтому macOS не откроет скачанную копию, пока с неё не снята карантинная метка; это и делает строка с `xattr`. Без неё: попробуйте открыть приложение один раз, затем разрешите запуск в «Системные настройки → Конфиденциальность и безопасность → Всё равно открыть».
+
+Или соберите из исходников:
+
+```bash
+git clone https://github.com/EvilX/ffPinP.git
+cd ffPinP
 ./build.sh
 cp -R build/FFPiP.app /Applications/
 open /Applications/FFPiP.app
@@ -47,7 +63,7 @@ open /Applications/FFPiP.app
 
 При первом запуске macOS попросит доступ к **Универсальному доступу** (Системные настройки → Конфиденциальность и безопасность → Универсальный доступ). FFPiP начинает работать сразу после выдачи доступа, перезапуск не нужен.
 
-Приложение подписано ad hoc, поэтому macOS считает каждую пересборку другим приложением: после пересборки удалите старую запись FFPiP из списка Универсального доступа и выдайте доступ заново.
+Приложение подписано ad hoc, поэтому macOS считает каждую сборку другим приложением: после обновления или пересборки удалите старую запись FFPiP из списка Универсального доступа и выдайте доступ заново.
 
 ## Использование
 
@@ -58,6 +74,7 @@ open /Applications/FFPiP.app
 | Включено | Включает и выключает притягивание и скрытие; при выключении спрятанные окна возвращаются | Вкл. |
 | Отступ от краёв | Расстояние от краёв экрана: 8, 12, 16, 20, 24 или 32 pt | 20 pt |
 | Запускать при входе | Запускать FFPiP при входе в систему | Выкл. |
+| О программе FFPiP | Показать версию и ссылку на страницу проекта | |
 | Выйти из FFPiP | Завершить FFPiP | |
 
 Меню доступно на русском и английском и следует языку системы. Если доступа к Универсальному доступу нет, в меню появляется пункт, открывающий нужный раздел Системных настроек.
@@ -86,6 +103,20 @@ defaults write local.ffpip strip -float 28
 ./build.sh
 ```
 
+GitHub Actions собирает универсальное приложение при каждом пуше и pull request, проверяет бандл и переводы и сохраняет `FFPiP.zip` как артефакт. Тот же архив можно собрать локально:
+
+```bash
+./package.sh   # универсальный build/FFPiP.app и dist/FFPiP.zip
+```
+
+Чтобы выпустить релиз, задайте `VERSION` в `build.sh`, закоммитьте и запушьте соответствующий тег:
+
+```bash
+git tag v1.1 && git push origin v1.1
+```
+
+Workflow проверяет, что тег совпадает с версией в `build.sh`, и создаёт релиз на GitHub с приложенным `FFPiP.zip`.
+
 ## Добавление перевода
 
 1. Скопируйте `Resources/en.lproj` в `Resources/<язык>.lproj` (например, `de.lproj`)
@@ -107,6 +138,8 @@ defaults write local.ffpip strip -float 28
 ├── tools/
 │   ├── make-icon.swift      Рисует иконку
 │   └── make-icon.sh         Пересоздаёт файлы в Resources/
-├── build.sh                 Собирает и подписывает build/FFPiP.app
+├── build.sh                 Собирает и подписывает build/FFPiP.app; здесь же версия
+├── package.sh               Универсальная сборка в dist/FFPiP.zip
+├── .github/workflows/       CI: сборка, проверки, релизы
 └── AGENTS.md                Заметки для ИИ-агентов
 ```

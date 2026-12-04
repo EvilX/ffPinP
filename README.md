@@ -4,7 +4,9 @@
 
 **macOS menu bar utility** that makes Firefox's Picture-in-Picture window behave like the system (Safari) one.
 
-[Русская версия](README.ru.md)
+[![Sponsor](https://img.shields.io/github/sponsors/EvilX?label=Sponsor&logo=GitHub&color=ea4aaa)](https://github.com/sponsors/EvilX)
+
+[Latest release](https://github.com/EvilX/ffPinP/releases/latest) · [Русская версия](README.ru.md)
 
 Firefox on macOS draws its own PiP window instead of using the system one, so it does not snap to screen corners and cannot be tucked behind the screen edge. FFPiP leaves the window itself to Firefox and only moves it, through the Accessibility API. No browser extension is needed.
 
@@ -33,13 +35,27 @@ Tested with Firefox. Firefox Developer Edition and Nightly, Zen, LibreWolf, Wate
 ## Requirements
 
 - macOS 13 or later
-- Xcode Command Line Tools to build (`xcode-select --install`); full Xcode is not needed
+- Apple silicon or Intel Mac (release builds are universal)
+- To build from source: Xcode Command Line Tools (`xcode-select --install`); full Xcode is not needed
 
 ## Installation
 
-Build from source and copy the app to Applications:
+Download `FFPiP.zip` from the [latest release](https://github.com/EvilX/ffPinP/releases/latest), unpack it and move `FFPiP.app` to Applications:
 
 ```bash
+curl -LO https://github.com/EvilX/ffPinP/releases/latest/download/FFPiP.zip
+ditto -x -k FFPiP.zip /Applications/
+xattr -dr com.apple.quarantine /Applications/FFPiP.app
+open /Applications/FFPiP.app
+```
+
+The app is not notarized by Apple, so macOS refuses to open a downloaded copy until the quarantine mark is removed; that is what the `xattr` line does. Without it, try to open the app once, then allow it in System Settings → Privacy & Security → Open Anyway.
+
+Or build from source:
+
+```bash
+git clone https://github.com/EvilX/ffPinP.git
+cd ffPinP
 ./build.sh
 cp -R build/FFPiP.app /Applications/
 open /Applications/FFPiP.app
@@ -47,7 +63,7 @@ open /Applications/FFPiP.app
 
 On first launch macOS asks for **Accessibility** access (System Settings → Privacy & Security → Accessibility). FFPiP starts working as soon as access is granted; no restart is needed.
 
-The app is signed ad hoc, so macOS treats every rebuild as a different app: after rebuilding, remove the old FFPiP entry from the Accessibility list and grant access again.
+The app is signed ad hoc, so macOS treats every build as a different app: after updating or rebuilding, remove the old FFPiP entry from the Accessibility list and grant access again.
 
 ## Usage
 
@@ -58,6 +74,7 @@ FFPiP has no Dock icon and no window; it lives in the menu bar. Hold Cmd and dra
 | Enabled | Turn snapping and stashing on or off; turning it off brings stashed windows back | On |
 | Margin from Edges | Distance from the screen edges: 8, 12, 16, 20, 24 or 32 pt | 20 pt |
 | Launch at Login | Start FFPiP when you log in | Off |
+| About FFPiP | Show the version and a link to the project page | |
 | Quit FFPiP | Quit FFPiP | |
 
 The menu is available in English and Russian and follows the system language. If Accessibility access is missing, the menu also shows an item that opens the right pane of System Settings.
@@ -86,6 +103,20 @@ The icon is drawn in code. To change it, edit `tools/make-icon.swift` and run:
 ./build.sh
 ```
 
+GitHub Actions builds the universal app on every push and pull request, checks the bundle and the translations, and keeps `FFPiP.zip` as a workflow artifact. The same archive can be built locally:
+
+```bash
+./package.sh   # universal build/FFPiP.app and dist/FFPiP.zip
+```
+
+To publish a release, set `VERSION` in `build.sh`, commit, and push a matching tag:
+
+```bash
+git tag v1.1 && git push origin v1.1
+```
+
+The workflow checks that the tag matches `build.sh` and creates a GitHub release with `FFPiP.zip` attached.
+
 ## Adding a new translation
 
 1. Copy `Resources/en.lproj` to `Resources/<lang>.lproj` (e.g. `de.lproj`)
@@ -107,6 +138,8 @@ The icon is drawn in code. To change it, edit `tools/make-icon.swift` and run:
 ├── tools/
 │   ├── make-icon.swift      Draws the icon
 │   └── make-icon.sh         Regenerates the files in Resources/
-├── build.sh                 Builds and signs build/FFPiP.app
+├── build.sh                 Builds and signs build/FFPiP.app; holds the version
+├── package.sh               Universal build packed into dist/FFPiP.zip
+├── .github/workflows/       CI: build, checks, releases
 └── AGENTS.md                Notes for AI coding agents
 ```
